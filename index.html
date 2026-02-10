@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор тревожности и стресса</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+    *{margin:0;padding:0;box-sizing:border-box;}
+
+    body{
+      font-family:"Inter",sans-serif;
+      min-height:100vh;
+      display:flex;align-items:center;justify-content:center;
+      padding:20px;
+      color:#e5e7ff;
+      overflow-x:hidden;
+      position:relative;
+      background:#0c0a1d;
+    }
+
+    .bg-pearl{
+      position:fixed;inset:0;z-index:0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(168,130,255,0.25), transparent 55%),
+        radial-gradient(ellipse at 80% 30%, rgba(110,200,255,0.2), transparent 50%),
+        radial-gradient(ellipse at 50% 80%, rgba(255,140,200,0.2), transparent 55%),
+        radial-gradient(ellipse at 70% 70%, rgba(100,255,218,0.12), transparent 50%),
+        linear-gradient(135deg, #0e0b24 0%, #140f30 30%, #0d1025 60%, #0a0818 100%);
+      background-size:200% 200%;
+      animation:pearlShift 12s ease-in-out infinite;
+    }
+    @keyframes pearlShift{
+      0%,100%{background-position:0% 50%;}
+      25%{background-position:100% 0%;}
+      50%{background-position:100% 100%;}
+      75%{background-position:0% 100%;}
+    }
+
+    .bg-pearl-overlay{
+      position:fixed;inset:0;z-index:0;
+      background:conic-gradient(from 0deg at 30% 40%, transparent, rgba(180,160,255,0.06), transparent, rgba(130,220,255,0.05), transparent);
+      animation:pearlRotate 20s linear infinite;
+      mix-blend-mode:screen;
+      pointer-events:none;
+    }
+    @keyframes pearlRotate{
+      0%{transform:rotate(0deg) scale(1.5);}
+      100%{transform:rotate(360deg) scale(1.5);}
+    }
+
+    .shapes-canvas,.stars-canvas{
+      position:fixed;inset:0;width:100%;height:100%;pointer-events:none;
+    }
+    .shapes-canvas{z-index:1;}
+    .stars-canvas{z-index:2;}
+
+    .container{
+      background:rgba(12,10,30,0.75);
+      backdrop-filter:blur(30px) saturate(1.4);
+      border:1px solid rgba(168,140,255,0.2);
+      border-radius:32px;
+      box-shadow:
+        0 30px 80px rgba(0,0,0,0.6),
+        0 0 60px rgba(130,100,255,0.06),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      max-width:540px;width:100%;
+      overflow:hidden;
+      position:relative;z-index:10;
+    }
+
+    header{
+      background:linear-gradient(135deg,
+        rgba(88,60,180,0.6) 0%,
+        rgba(140,90,220,0.5) 30%,
+        rgba(100,180,255,0.4) 60%,
+        rgba(180,120,255,0.5) 100%);
+      padding:32px 24px 22px;
+      text-align:center;
+      position:relative;overflow:hidden;
+    }
+    header::before{
+      content:'';position:absolute;inset:0;
+      background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.08) 50%, transparent 60%);
+      animation:headerSheen 4s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes headerSheen{
+      0%,100%{transform:translateX(-120%);}
+      50%{transform:translateX(120%);}
+    }
+
+    h1{
+      font-size:1.85rem;font-weight:800;
+      margin-bottom:10px;letter-spacing:-0.02em;
+      position:relative;z-index:1;
+      display:flex;align-items:center;justify-content:center;gap:10px;
+      background:linear-gradient(135deg,#e0d4ff,#ffffff,#c8e0ff,#f0d4ff);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      background-clip:text;
+      filter:drop-shadow(0 2px 8px rgba(160,130,255,0.3));
+    }
+
+    .icon-svg{display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+    .header-icon{width:30px;height:30px;color:#c4b5fd;-webkit-text-fill-color:initial;filter:drop-shadow(0 0 8px rgba(167,139,250,0.5));}
+
+    .subtitle{
+      font-size:0.95rem;font-weight:300;line-height:1.55;
+      max-width:440px;margin:0 auto 8px;opacity:0.92;
+      position:relative;z-index:1;color:rgba(220,215,255,0.9);
+    }
+
+    .progress-wrapper{position:relative;z-index:1;margin-top:10px;}
+    .progress-text{
+      font-size:0.88rem;margin-bottom:6px;opacity:0.85;
+      display:flex;align-items:center;justify-content:center;gap:6px;
+    }
+    .p-icon{width:14px;height:14px;color:#a5b4fc;opacity:0.8;}
+
+    .progress{
+      background:rgba(15,10,40,0.8);height:8px;border-radius:4px;overflow:hidden;
+      border:1px solid rgba(120,100,200,0.15);
+    }
+    .progress-bar{
+      background:linear-gradient(90deg,#a78bfa,#818cf8,#60a5fa,#34d399,#a78bfa);
+      background-size:300% 100%;
+      height:100%;width:0%;
+      transition:width 0.4s cubic-bezier(.4,0,.2,1);
+      animation:progressShine 3s linear infinite;
+      box-shadow:0 0 12px rgba(129,140,248,0.5);
+    }
+    @keyframes progressShine{
+      0%{background-position:0% 50%;}
+      100%{background-position:300% 50%;}
+    }
+
+    #lastResultHint{
+      font-size:0.83rem;opacity:0.6;margin:8px 24px 12px;
+      display:flex;align-items:center;gap:6px;min-height:20px;
+    }
+
+    #questionsWrapper{padding:20px 18px 22px;}
+
+    .question{
+      background:rgba(18,14,48,0.85);
+      border-radius:24px;padding:22px 18px;
+      box-shadow:0 20px 50px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.04);
+      border:1px solid rgba(140,120,220,0.12);
+      opacity:0;transform:translateY(24px);
+      transition:opacity 0.4s ease,transform 0.4s ease;
+      pointer-events:none;
+    }
+    .question.active{opacity:1;transform:translateY(0);pointer-events:auto;}
+    .question.leaving{opacity:0;transform:translateY(-20px);}
+
+    .question-title{
+      font-size:1.05rem;font-weight:500;margin-bottom:16px;line-height:1.55;
+      display:flex;align-items:flex-start;gap:10px;
+      color:rgba(230,225,255,0.95);
+    }
+    .q-icon{width:22px;height:22px;flex-shrink:0;margin-top:2px;color:#c4b5fd;opacity:0.7;}
+
+    .options{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+
+    .option{
+      background:rgba(20,16,50,0.8);
+      border-radius:18px;padding:13px 16px;
+      cursor:pointer;
+      border:1px solid rgba(148,130,255,0.18);
+      transition:all 0.3s cubic-bezier(.4,0,.2,1);
+      font-size:0.95rem;line-height:1.4;
+      color:rgba(220,215,245,0.9);
+      display:flex;align-items:center;gap:10px;
+    }
+    .opt-radio{
+      width:18px;height:18px;border-radius:50%;flex-shrink:0;
+      border:2px solid rgba(148,130,255,0.35);
+      transition:all 0.3s;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .opt-radio-inner{
+      width:8px;height:8px;border-radius:50%;
+      background:transparent;transition:all 0.3s;
+    }
+    .option:hover{
+      background:rgba(79,70,229,0.35);
+      border-color:rgba(167,139,250,0.5);
+      transform:translateY(-2px);
+      box-shadow:0 12px 30px rgba(10,5,30,0.6);
+    }
+    .option.selected{
+      background:linear-gradient(135deg,rgba(109,90,240,0.7),rgba(139,130,255,0.6));
+      border-color:rgba(200,190,255,0.7);
+      color:#f9fafb;transform:scale(1.01);
+      box-shadow:0 8px 25px rgba(100,80,220,0.3);
+    }
+    .option.selected .opt-radio{border-color:rgba(220,210,255,0.9);}
+    .option.selected .opt-radio-inner{background:linear-gradient(135deg,#e0d4ff,#a78bfa);}
+
+    .buttons-row{display:flex;flex-direction:column;gap:10px;margin-top:18px;}
+
+    .primary-btn,.secondary-btn{
+      border:none;border-radius:22px;padding:14px 18px;
+      font-size:0.96rem;font-weight:600;cursor:pointer;
+      transition:all 0.3s cubic-bezier(.4,0,.2,1);width:100%;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      position:relative;overflow:hidden;
+    }
+    .primary-btn{
+      background:linear-gradient(135deg,#7c3aed,#6366f1,#818cf8);
+      color:#f9fafb;box-shadow:0 12px 35px rgba(100,80,220,0.35);
+    }
+    .primary-btn::before{
+      content:'';position:absolute;inset:0;
+      background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,0.12) 50%,transparent 60%);
+      transform:translateX(-120%);transition:transform 0.6s;
+    }
+    .primary-btn:hover::before{transform:translateX(120%);}
+    .primary-btn:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(100,80,220,0.45);}
+    .btn-icon{width:18px;height:18px;}
+
+    .secondary-btn{
+      background:rgba(20,16,50,0.6);color:#c7d2fe;
+      border:1px solid rgba(129,140,248,0.35);backdrop-filter:blur(8px);
+    }
+    .secondary-btn:hover{background:rgba(79,70,229,0.2);border-color:rgba(167,139,250,0.6);}
+    .secondary-btn .btn-icon{width:16px;height:16px;opacity:0.7;}
+
+    #resultBlock{display:none;padding:24px 18px 28px;text-align:center;}
+    #resultBlock h2{
+      font-size:1.5rem;margin-bottom:18px;
+      display:flex;align-items:center;justify-content:center;gap:10px;
+      background:linear-gradient(135deg,#e0d4ff,#ffffff,#c8e0ff);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+
+    .result-score{
+      font-size:2.8rem;font-weight:800;margin-bottom:8px;
+      background:linear-gradient(135deg,#c084fc,#818cf8,#60a5fa,#34d399);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      filter:drop-shadow(0 2px 12px rgba(129,140,248,0.3));
+      animation:scoreGlow 3s ease-in-out infinite alternate;
+    }
+    @keyframes scoreGlow{
+      0%{filter:drop-shadow(0 2px 12px rgba(129,140,248,0.3));}
+      100%{filter:drop-shadow(0 2px 20px rgba(167,139,250,0.5));}
+    }
+
+    .result-level{font-size:1.05rem;margin-bottom:14px;color:rgba(200,195,255,0.9);}
+    .result-text{font-size:0.96rem;line-height:1.65;margin-bottom:18px;color:rgba(200,195,240,0.85);}
+
+    .disclaimer{
+      font-size:0.84rem;color:rgba(170,165,220,0.7);line-height:1.55;margin-top:14px;
+      display:flex;align-items:flex-start;gap:8px;text-align:left;
+    }
+    .disc-icon{width:16px;height:16px;flex-shrink:0;margin-top:2px;opacity:0.6;}
+
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(6,4,16,0.5);backdrop-filter:blur(6px);
+      display:none;align-items:center;justify-content:center;z-index:100;
+    }
+    .modal{
+      background:rgba(18,14,48,0.97);border-radius:22px;padding:22px 20px 18px;
+      max-width:340px;width:90%;
+      box-shadow:0 25px 60px rgba(0,0,0,0.6),0 0 40px rgba(100,80,200,0.1);
+      text-align:center;color:#e5e7eb;border:1px solid rgba(140,120,240,0.3);
+    }
+    .modal p{font-size:0.95rem;margin-bottom:18px;line-height:1.55;color:rgba(210,205,245,0.9);}
+    .modal-buttons{display:flex;gap:10px;}
+    .modal-buttons button{
+      flex:1;padding:11px 14px;border-radius:999px;border:none;
+      font-size:0.9rem;font-weight:600;cursor:pointer;transition:all 0.25s;
+    }
+    .modal-confirm{background:linear-gradient(135deg,#7c3aed,#6366f1);color:#f9fafb;}
+    .modal-confirm:hover{box-shadow:0 6px 20px rgba(100,80,220,0.4);}
+    .modal-cancel{background:rgba(15,12,40,0.8);color:#c7d2fe;border:1px solid rgba(129,140,248,0.4);}
+
+    #toast{
+      position:fixed;right:16px;bottom:16px;
+      padding:12px 18px;border-radius:16px;
+      background:linear-gradient(135deg,rgba(52,211,153,0.95),rgba(16,185,129,0.95));
+      color:#fff;font-size:0.9rem;font-weight:600;
+      box-shadow:0 10px 30px rgba(0,0,0,0.4);
+      z-index:200;transition:opacity 0.4s;
+      align-items:center;gap:8px;
+      display:none;
+    }
+    .toast-icon{width:18px;height:18px;}
+
+    ::-webkit-scrollbar{width:6px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:rgba(140,120,240,0.25);border-radius:3px;}
+
+    @media(max-width:600px){
+      body{padding:12px;}
+      .container{border-radius:24px;}
+      header{padding:24px 16px 18px;}
+      h1{font-size:1.45rem;}
+      .subtitle{font-size:0.88rem;}
+      #questionsWrapper{padding:16px 14px 18px;}
+      .question{padding:16px 14px;border-radius:20px;}
+      .result-score{font-size:2.2rem;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-pearl"></div>
+<div class="bg-pearl-overlay"></div>
+<canvas class="shapes-canvas" id="shapesCanvas"></canvas>
+<canvas class="stars-canvas" id="starsCanvas"></canvas>
+
+<div class="container">
+  <header>
+    <h1>
+      <svg class="icon-svg header-icon" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 3 2 5.5 4 7.5L12 22l3-5.5c2-2 4-4.5 4-7.5a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+      Калькулятор тревожности
+    </h1>
+    <p class="subtitle">
+      17 мягких вопросов помогут оценить уровень тревоги и стресса.
+      Отвечайте честно — результат анонимен и только для вас.
+    </p>
+    <div class="progress-wrapper">
+      <div id="progressText" class="progress-text">
+        <svg class="icon-svg p-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Вопрос 1 из 17
+      </div>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+    </div>
+  </header>
+
+  <p id="lastResultHint"></p>
+
+  <main id="questionsWrapper">
+    <div class="question active" id="questionCard">
+      <div class="question-title">
+        <svg class="icon-svg q-icon" id="qIconSvg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="qTextSpan"></span>
+      </div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="buttons-row">
+        <button type="button" class="primary-btn" onclick="onNextClick()">
+          <svg class="icon-svg btn-icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          Далее
+        </button>
+        <button type="button" class="secondary-btn" onclick="onSkipClick()">
+          <svg class="icon-svg btn-icon" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          Пропустить вопрос
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <section id="resultBlock">
+    <h2>
+      <svg class="icon-svg" style="width:28px;height:28px;color:#a78bfa;-webkit-text-fill-color:initial;filter:drop-shadow(0 0 10px rgba(167,139,250,0.5));" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      Результат
+    </h2>
+    <div class="result-score" id="resultScore"></div>
+    <div class="result-level" id="resultLevel"></div>
+    <p class="result-text" id="resultFullText"></p>
+
+    <div class="buttons-row">
+      <button type="button" class="primary-btn" onclick="restartTest()">
+        <svg class="icon-svg btn-icon" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Пройти тест заново
+      </button>
+      <button type="button" class="secondary-btn" onclick="exportResults()">
+        <svg class="icon-svg btn-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Экспорт истории
+      </button>
+      <button type="button" class="secondary-btn" onclick="clearHistory()">
+        <svg class="icon-svg btn-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Очистить историю
+      </button>
+    </div>
+
+    <p class="disclaimer">
+      <svg class="icon-svg disc-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span>Этот калькулятор не ставит диагноз и не заменяет очную консультацию.
+      При высоких показателях важно обратиться к профессиональному психологу.</span>
+    </p>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="skipModal">
+  <div class="modal">
+    <p>Если вы пропустите этот вопрос, точность результата может снизиться. Всё равно пропустить?</p>
+    <div class="modal-buttons">
+      <button class="modal-cancel" onclick="cancelSkip()">Ответить</button>
+      <button class="modal-confirm" onclick="confirmSkip()">Пропустить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">
+  <svg class="icon-svg toast-icon" style="color:#fff;" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  <span id="toastText">Результат сохранён</span>
+</div>
+
+<script>
+/* ====== АБСТРАКТНЫЕ ФИГУРЫ ====== */
+const shapesC=document.getElementById('shapesCanvas');
+const sCtx=shapesC.getContext('2d');
+let shapes=[];
+
+function resizeShapes(){shapesC.width=innerWidth;shapesC.height=innerHeight;}
+addEventListener('resize',resizeShapes);resizeShapes();
+
+class Shape{
+  constructor(){
+    this.x=Math.random()*shapesC.width;
+    this.y=Math.random()*shapesC.height;
+    this.size=40+Math.random()*120;
+    this.type=Math.floor(Math.random()*4);
+    this.vx=(Math.random()-.5)*.3;
+    this.vy=(Math.random()-.5)*.3;
+    this.rot=Math.random()*Math.PI*2;
+    this.rotV=(Math.random()-.5)*.005;
+    this.hue=Math.random()*360;
+    this.alpha=.03+Math.random()*.06;
+    this.pp=Math.random()*Math.PI*2;
+    this.ps=.005+Math.random()*.01;
+  }
+  update(){
+    this.x+=this.vx;this.y+=this.vy;this.rot+=this.rotV;this.pp+=this.ps;
+    if(this.x<-this.size)this.x=shapesC.width+this.size;
+    if(this.x>shapesC.width+this.size)this.x=-this.size;
+    if(this.y<-this.size)this.y=shapesC.height+this.size;
+    if(this.y>shapesC.height+this.size)this.y=-this.size;
+  }
+  draw(){
+    const p=1+Math.sin(this.pp)*.15,s=this.size*p;
+    sCtx.save();sCtx.translate(this.x,this.y);sCtx.rotate(this.rot);sCtx.globalAlpha=this.alpha;
+    if(this.type===0){
+      const g=sCtx.createRadialGradient(0,0,0,0,0,s/2);
+      g.addColorStop(0,`hsla(${this.hue},70%,70%,0.4)`);
+      g.addColorStop(1,`hsla(${this.hue},70%,70%,0)`);
+      sCtx.fillStyle=g;sCtx.beginPath();sCtx.arc(0,0,s/2,0,Math.PI*2);sCtx.fill();
+    }else if(this.type===1){
+      sCtx.strokeStyle=`hsla(${this.hue},60%,75%,0.3)`;sCtx.lineWidth=2;
+      sCtx.beginPath();sCtx.arc(0,0,s/2,0,Math.PI*2);sCtx.stroke();
+    }else if(this.type===2){
+      const g=sCtx.createRadialGradient(0,0,0,0,0,s/2);
+      g.addColorStop(0,`hsla(${this.hue},65%,72%,0.3)`);
+      g.addColorStop(1,`hsla(${this.hue},65%,72%,0)`);
+      sCtx.fillStyle=g;sCtx.beginPath();
+      for(let a=0;a<Math.PI*2;a+=.1){
+        const r=s/2*(1+.2*Math.sin(a*3+this.pp));
+        a===0?sCtx.moveTo(Math.cos(a)*r,Math.sin(a)*r):sCtx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+      }
+      sCtx.closePath();sCtx.fill();
+    }else{
+      sCtx.strokeStyle=`hsla(${this.hue},55%,78%,0.2)`;sCtx.lineWidth=1.5;
+      sCtx.beginPath();
+      for(let i=0;i<3;i++){
+        const a=(Math.PI*2/3)*i-Math.PI/2,px=Math.cos(a)*s/2,py=Math.sin(a)*s/2;
+        i===0?sCtx.moveTo(px,py):sCtx.lineTo(px,py);
+      }
+      sCtx.closePath();sCtx.stroke();
+    }
+    sCtx.restore();
+  }
+}
+for(let i=0;i<14;i++)shapes.push(new Shape());
+(function aS(){sCtx.clearRect(0,0,shapesC.width,shapesC.height);shapes.forEach(s=>{s.update();s.draw();});requestAnimationFrame(aS);})();
+
+/* ====== ЗВЁЗДОЧКИ ====== */
+const starsC=document.getElementById('starsCanvas');
+const tCtx=starsC.getContext('2d');
+let stars=[];
+
+function resizeStars(){starsC.width=innerWidth;starsC.height=innerHeight;}
+addEventListener('resize',resizeStars);resizeStars();
+
+class Star{
+  constructor(init){
+    this.x=Math.random()*starsC.width;
+    this.y=init?Math.random()*starsC.height:-10-Math.random()*100;
+    this.size=1+Math.random()*2.5;
+    this.vy=.3+Math.random()*1;
+    this.vx=(Math.random()-.5)*.3;
+    this.alpha=.3+Math.random()*.7;
+    this.tw=Math.random()*Math.PI*2;
+    this.ts=.03+Math.random()*.05;
+    this.hue=[250,220,280,200,300][Math.floor(Math.random()*5)];
+  }
+  update(){
+    this.y+=this.vy;this.x+=this.vx;this.tw+=this.ts;
+    if(this.y>starsC.height+20){this.y=-10;this.x=Math.random()*starsC.width;}
+  }
+  draw(){
+    const a=this.alpha*(.5+.5*Math.sin(this.tw)),s=this.size;
+    tCtx.save();tCtx.translate(this.x,this.y);tCtx.globalAlpha=a;
+    tCtx.fillStyle=`hsla(${this.hue},80%,85%,1)`;
+    tCtx.beginPath();
+    for(let i=0;i<8;i++){
+      const ang=(Math.PI*2/8)*i,r=i%2===0?s*2:s*.6;
+      i===0?tCtx.moveTo(Math.cos(ang)*r,Math.sin(ang)*r):tCtx.lineTo(Math.cos(ang)*r,Math.sin(ang)*r);
+    }
+    tCtx.closePath();tCtx.fill();
+    tCtx.globalAlpha=a*.3;
+    const g=tCtx.createRadialGradient(0,0,0,0,0,s*4);
+    g.addColorStop(0,`hsla(${this.hue},80%,85%,0.4)`);
+    g.addColorStop(1,`hsla(${this.hue},80%,85%,0)`);
+    tCtx.fillStyle=g;tCtx.beginPath();tCtx.arc(0,0,s*4,0,Math.PI*2);tCtx.fill();
+    tCtx.restore();
+  }
+}
+for(let i=0;i<60;i++)stars.push(new Star(true));
+(function aSt(){tCtx.clearRect(0,0,starsC.width,starsC.height);stars.forEach(s=>{s.update();s.draw();});requestAnimationFrame(aSt);})();
+
+/* ====== ИКОНКИ SVG ====== */
+const ICONS={
+  brain:`<path d="M12 2a7 7 0 0 0-7 7c0 3 2 5.5 4 7.5L12 22l3-5.5c2-2 4-4.5 4-7.5a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/>`,
+  moon:`<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`,
+  alert:`<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>`,
+  crosshair:`<circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/>`,
+  activity:`<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>`,
+  zap:`<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>`,
+  battery:`<rect x="1" y="6" width="18" height="12" rx="2" ry="2"/><line x1="23" y1="13" x2="23" y2="11"/>`,
+  utensils:`<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>`,
+  droplets:`<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 14.69c1.47 0 2.67-1.22 2.67-2.71 0-.78-.38-1.51-1.15-2.14-.76-.62-1.28-1.44-1.52-2.34-.24.9-.76 1.72-1.52 2.34-.76.63-1.15 1.36-1.15 2.14 0 1.49 1.2 2.71 2.67 2.71z"/>`,
+  heart:`<path d="M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/>`,
+  pill:`<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>`,
+  wind:`<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>`,
+  flame:`<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>`,
+  clock:`<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
+  eyeoff:`<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`,
+  users:`<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
+  sparkles:`<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>`,
+  question:`<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>`
+};
+
+const Q_ICONS=['brain','moon','alert','crosshair','activity','zap','battery','utensils','droplets','heart','pill','wind','flame','clock','eyeoff','users','sparkles'];
+
+function setQIcon(idx){
+  const name=Q_ICONS[idx]||'question';
+  const svg=document.getElementById('qIconSvg');
+  if(svg&&ICONS[name])svg.innerHTML=ICONS[name];
+}
+
+/* ====== ЛОГИКА ТЕСТА ====== */
+const questions=[
+  {text:"Часто ли вас беспокоят навязчивые мысли или воспоминания?",options:[{label:"Очень редко",value:1},{label:"Иногда",value:3},{label:"Часто",value:6},{label:"Постоянно",value:10}]},
+  {text:"Испытываете ли вы трудности с засыпанием или беспокойный сон?",options:[{label:"Нет проблем со сном",value:1},{label:"Периодически",value:3},{label:"Частое нарушение",value:6},{label:"Бессонные ночи",value:10}]},
+  {text:"Возникают ли у вас приступы паники или сильного страха?",options:[{label:"Никогда",value:1},{label:"Редко",value:3},{label:"Время от времени",value:6},{label:"Регулярно",value:10}]},
+  {text:"Замечали ли снижение концентрации и ухудшение памяти?",options:[{label:"Никаких изменений",value:1},{label:"Незначительные",value:3},{label:"Значительное ухудшение",value:6},{label:"Полная потеря фокуса",value:10}]},
+  {text:"Страдаете ли от мышечного напряжения или боли?",options:[{label:"Отсутствуют",value:1},{label:"Лёгкое напряжение",value:3},{label:"Умеренное",value:6},{label:"Сильнейшие спазмы",value:10}]},
+  {text:"Повышается ли уровень раздражительности?",options:[{label:"Спокойствие преобладает",value:1},{label:"Изредка вспышки",value:3},{label:"Часто",value:6},{label:"Постоянно",value:10}]},
+  {text:"Ощущаете ли постоянное чувство усталости?",options:[{label:"Бодрый и энергичный",value:1},{label:"Иногда усталость",value:3},{label:"Постоянная слабость",value:6},{label:"Крайняя утомлённость",value:10}]},
+  {text:"Наблюдается ли изменение аппетита или веса?",options:[{label:"Стабилен",value:1},{label:"Небольшие колебания",value:3},{label:"Заметные изменения",value:6},{label:"Резкая смена",value:10}]},
+  {text:"Чрезмерное потоотделение при незначительных нагрузках?",options:[{label:"Нормальное",value:1},{label:"Лёгкая влажность",value:3},{label:"Повышенное",value:6},{label:"Чрезвычайно сильное",value:10}]},
+  {text:"Есть ли ощущения учащённого сердцебиения?",options:[{label:"Нормальное состояние",value:1},{label:"Временные эпизоды",value:3},{label:"Регулярно",value:6},{label:"Сердце выскакивает",value:10}]},
+  {text:"Нарушения пищеварения или расстройства желудка?",options:[{label:"Нет проблем",value:1},{label:"Единичные случаи",value:3},{label:"Эпизодическое",value:6},{label:"Постоянные проблемы",value:10}]},
+  {text:"Затрудняетесь ли расслабиться или успокоиться?",options:[{label:"Легко расслабляюсь",value:1},{label:"Немного усилий",value:3},{label:"Трудно достичь покоя",value:6},{label:"Невозможно",value:10}]},
+  {text:"Снижается ли мотивация и интерес к любимым занятиям?",options:[{label:"Интерес на уровне",value:1},{label:"Немного снизился",value:3},{label:"Почти ничего не интересует",value:6},{label:"Полностью исчез",value:10}]},
+  {text:"Испытываете ли тревогу перед предстоящими делами?",options:[{label:"Обычно спокоен",value:1},{label:"Небольшой дискомфорт",value:3},{label:"Нервничаю заранее",value:6},{label:"Паникую от простых задач",value:10}]},
+  {text:"Бессонница или пробуждения среди ночи?",options:[{label:"Крепкий сон",value:1},{label:"Эпизодически",value:3},{label:"Частые нарушения",value:6},{label:"Просыпаюсь каждый час",value:10}]},
+  {text:"Избегаете ли социальных контактов?",options:[{label:"Общительный",value:1},{label:"Немного уединения",value:3},{label:"Чаще одиночество",value:6},{label:"Полная изоляция",value:10}]},
+  {text:"Что чувствуете чаще: спокойствие или стресс?",options:[{label:"Гармония и спокойствие",value:1},{label:"Бывают волнения",value:3},{label:"Стресс — привычное",value:6},{label:"Всё — источник стресса",value:10}]}
+];
+
+const TOTAL=questions.length;
+let currentIndex=0;
+let answers=new Array(TOTAL).fill(null);
+
+const qTextSpan=document.getElementById('qTextSpan');
+const optionsEl=document.getElementById('optionsContainer');
+const progressBar=document.getElementById('progressBar');
+const progressText=document.getElementById('progressText');
+const questionsWrap=document.getElementById('questionsWrapper');
+const resultBlock=document.getElementById('resultBlock');
+const resultScore=document.getElementById('resultScore');
+const resultLevel=document.getElementById('resultLevel');
+const resultFullText=document.getElementById('resultFullText');
+const skipModal=document.getElementById('skipModal');
+const questionCard=document.getElementById('questionCard');
+const toastEl=document.getElementById('toast');
+const toastText=document.getElementById('toastText');
+const lastHint=document.getElementById('lastResultHint');
+const STORAGE_KEY="anxietyStressResults";
+
+let audioCtx,asmrocs=[];
+function initASMR(){
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  [432,528,40].forEach(f=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    o.type='sine';o.frequency.value=f;g.gain.value=0.025;
+    o.start();asmrocs.push({osc:o,gain:g});
+  });
+}
+function ensureASMR(){if(!audioCtx)initASMR();}
+
+function renderQuestion(){
+  const q=questions[currentIndex];
+  qTextSpan.textContent=`${currentIndex+1}. ${q.text}`;
+  setQIcon(currentIndex);
+  optionsEl.innerHTML='';
+  q.options.forEach(opt=>{
+    const div=document.createElement('div');
+    div.className='option';
+    div.innerHTML=`<span class="opt-radio"><span class="opt-radio-inner"></span></span><span>${opt.label}</span>`;
+    div.dataset.value=opt.value;
+    div.addEventListener('click',onOptionClick);
+    optionsEl.appendChild(div);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  progressBar.style.width=((currentIndex+1)/TOTAL*100)+'%';
+  progressText.innerHTML=`<svg class="icon-svg p-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Вопрос ${currentIndex+1} из ${TOTAL}`;
+}
+
+function onOptionClick(e){
+  ensureASMR();
+  const el=e.currentTarget;
+  optionsEl.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  answers[currentIndex]=parseInt(el.dataset.value,10);
+}
+
+function onNextClick(){
+  if(answers[currentIndex]===null){alert('Выберите вариант ответа или пропустите вопрос.');return;}
+  goToNext();
+}
+
+function goToNext(){
+  questionCard.classList.add('leaving');
+  setTimeout(()=>{
+    questionCard.classList.remove('leaving');
+    if(currentIndex<TOTAL-1){currentIndex++;renderQuestion();}
+    else finishTest();
+  },320);
+}
+
+function onSkipClick(){skipModal.style.display='flex';}
+function cancelSkip(){skipModal.style.display='none';}
+function confirmSkip(){skipModal.style.display='none';answers[currentIndex]=null;goToNext();}
+
+function showToast(msg){
+  toastText.textContent=msg;toastEl.style.display='flex';toastEl.style.opacity='1';
+  setTimeout(()=>{toastEl.style.opacity='0';setTimeout(()=>toastEl.style.display='none',400);},2500);
+}
+
+function updateLastHint(h){
+  if(!lastHint)return;
+  if(!h||!h.length){lastHint.innerHTML='';return;}
+  const l=h[h.length-1];
+  const d=new Date(l.datetime).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  lastHint.innerHTML=`<svg class="icon-svg" style="width:14px;height:14px;color:#a5b4fc;opacity:.7;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Последний результат: ${l.score} баллов (${l.level}), ${d}`;
+}
+
+function finishTest(){
+  questionsWrap.style.display='none';resultBlock.style.display='block';
+  const vals=answers.map(v=>v==null?0:v);
+  const total=vals.reduce((s,v)=>s+v,0);
+  let lvl='',det='';
+  if(total<=50){lvl='низкому уровню тревоги';det='Ваше состояние в пределах нормы. Продолжайте использовать стратегии самоподдержки.';}
+  else if(total<=80){lvl='среднему уровню тревоги';det='Стресс и тревога присутствуют. Пересмотрите нагрузки и добавьте регулярный отдых.';}
+  else if(total<=100){lvl='высокому уровню тревоги';det='Напряжение сильно влияет на самочувствие. Рекомендуется обратиться к специалисту.';}
+  else{lvl='критическому уровню тревоги';det='Серьёзная перегрузка нервной системы. Важно обратиться за профессиональной помощью.';}
+  const sk=answers.filter(v=>v===null).length;
+  const note=sk>0?` (${sk} вопросов пропущено — результат ориентировочный)`:'';
+  resultScore.textContent=`${total} баллов`;
+  resultLevel.textContent=`Это соответствует ${lvl}.`;
+  resultFullText.textContent=`Результат: ${total} — ${lvl}. ${det}${note}`;
+  const entry={score:total,level:lvl,skipped:sk,datetime:new Date().toISOString()};
+  let hist=[];
+  try{hist=JSON.parse(localStorage.getItem(STORAGE_KEY))||[];}catch(e){hist=[];}
+  if(!Array.isArray(hist))hist=[];
+  hist.push(entry);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(hist));
+  updateLastHint(hist);showToast('Результат сохранён');
+}
+
+function restartTest(){
+  currentIndex=0;answers=new Array(TOTAL).fill(null);
+  questionsWrap.style.display='block';resultBlock.style.display='none';
+  renderQuestion();
+}
+
+function clearHistory(){
+  if(!confirm('Очистить историю всех результатов?'))return;
+  localStorage.removeItem(STORAGE_KEY);updateLastHint([]);showToast('История очищена');
+}
+
+function exportResults(){
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw){alert('История пуста.');return;}
+  let h;try{h=JSON.parse(raw);if(!Array.isArray(h)||!h.length){alert('Пусто.');return;}}catch(e){alert('Ошибка.');return;}
+  const blob=new Blob([JSON.stringify(h,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='anxiety-stress-results.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+(function(){try{const h=JSON.parse(localStorage.getItem(STORAGE_KEY));if(Array.isArray(h)&&h.length)updateLastHint(h);}catch(e){}})();
+renderQuestion();
+</script>
+</body>
+</html>
